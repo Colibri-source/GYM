@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gym log</title>
+<meta name="theme-color" content="#d4232a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="row"><div><div class="lab" id="hdate"></div><h1 id="htitle">Today</h1></div><span class="sp"></span><button class="pill" id="sync" type="button">Not set up</button></div>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><span class="lab" id="ptxt"></span></div>
+</header>
+<main>
+  <section class="view" id="v-today"></section>
+  <section class="view" id="v-progress"></section>
+  <section class="view" id="v-settings"></section>
+</main>
+<div id="rest" role="timer" aria-live="polite"><div><div class="lab rl">Rest</div><div class="num" id="rt">0:00</div></div><span class="sp"></span><button id="r30" type="button">+30 s</button><button id="rstop" type="button">Done</button></div>
+<div id="sheet" hidden><div class="scrim" data-close></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="row"><h2 id="shtitle">Swap</h2><span class="sp"></span><button class="ghost" data-close type="button">Close</button></div><div id="shbody"></div></div></div>
+<div id="toast" role="status"></div>
+<nav>
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Today</a>
+  <a href="#progress" data-v="progress"><svg viewBox="0 0 24 24"><path d="M4 20 10 13l4 3 6-9"/></svg>Progress</a>
+  <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Sync</a>
+</nav>
+<script src="exercises.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
