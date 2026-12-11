@@ -38,8 +38,10 @@ const FOOD={
   {n:'Yoghurt and banana',d:'Greek-style yoghurt cup and a banana',k:300,p:15},
   {n:'Protein bar and milk',d:'One protein bar and a small milk',k:350,p:25}]};
 const WARM=[{n:'Treadmill and bands',d:'5 min jog, band pull-aparts ×2, back stretch, then a light warm-up set of the first lift'},
- {n:'Bike and arm circles',d:'5 min bike, 20 arm circles each way, 10 empty-bar reps of the first lift'},
- {n:'Rower and shoulder openers',d:'5 min rowing machine, 10 band dislocates, a light warm-up set of the first lift'}];
+ {n:'Treadmill, no bands',d:'5 min jog, light dumbbell rear-delt flyes 2×15 (2–4 kg), back stretch, then a light warm-up set of the first lift'},
+ {n:'Cable face pulls',d:'5 min jog or bike, light cable face pulls 2×15, then a light warm-up set of the first lift'},
+ {n:'Bike and arm circles',d:'5 min bike, 20 arm circles each way, prone Y-raises on a bench ×12, 10 empty-bar reps of the first lift'},
+ {n:'Rower and shoulder openers',d:'5 min rowing machine, 10 broomstick or band dislocates, a light warm-up set of the first lift'}];
 const RECOV=[{n:'20-minute walk',d:'Easy pace, outside if you can'},{n:'10-minute stretch',d:'Hips, hamstrings, chest and shoulders, 30 s each'},{n:'Easy bike, 20 minutes',d:'Gentle, you should be able to chat'}];
 
 /* ---------- state ---------- */
@@ -47,6 +49,7 @@ const KEY='gympwa.v1';
 const blank=()=>({days:{},pref:{},plan:{},coach:null,set:{token:'',repo:'Colibri-source/gym-log'},rev:0,sent:0,lastSync:0});
 let S=blank();
 try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&c.days)S=Object.assign(blank(),c)}catch(e){}
+if(/\/gym$/i.test(S.set.repo||''))S.set.repo='Colibri-source/gym-log';
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Phone storage is full: could not save')}};
 function changed(){S.rev++;store();queueSync()}
 const toast=t=>{const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2800)};
@@ -219,7 +222,8 @@ async function sync(manual){
     if(t.ok){const j=JSON.parse(b64d((await t.json()).content));if(j&&j.ex){for(const[id,v]of Object.entries(j.ex))if(EX[id]&&v&&v.date)S.plan[id]=v}if(j&&j.message)S.coach={text:String(j.message).slice(0,600),date:j.date||today()}}
     else if(t.status===401||t.status===403)throw new Error('token refused ('+t.status+')');
     if(!S.merged){const g=await gh('log.json');if(g.ok){const j=JSON.parse(b64d((await g.json()).content));let n=0;if(j&&j.days)for(const[k,v]of Object.entries(j.days))if(!S.days[k]){S.days[k]=v;n++}if(j&&j.pref)S.pref=Object.assign({},j.pref,S.pref);if(j&&j.plan)for(const[id,v]of Object.entries(j.plan))if(!S.plan[id]||S.plan[id].date<v.date)S.plan[id]=v;if(n)toast('Loaded '+n+' days from your cloud log');S.rev++}S.merged=true}
-    if(S.sent<S.rev){const rev=S.rev,g=await gh('log.json'),sha=g.ok?(await g.json()).sha:undefined;
+    if(S.sent<S.rev){if(S.okRepo!==S.set.repo){const r=await fetch('https://api.github.com/repos/'+S.set.repo,{cache:'no-store',headers:{Authorization:'Bearer '+S.set.token,Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error(r.status===404?'repo not found':'GitHub said '+r.status);const j=await r.json();if(!j.private)throw new Error(S.set.repo+' is public. Use your private gym-log repo');S.okRepo=S.set.repo}
+      const rev=S.rev,g=await gh('log.json'),sha=g.ok?(await g.json()).sha:undefined;
       const p=await gh('log.json',{method:'PUT',body:JSON.stringify({message:'Gym log '+new Date().toISOString(),content:b64e(payload()),sha})});
       if(!p.ok)throw new Error(p.status===404?'repo not found':'GitHub said '+p.status);
       S.sent=rev;S.lastSync=Date.now();try{(await caches.open('gym-outbox')).delete('outbox')}catch(e){}}
@@ -242,7 +246,7 @@ function rSettings(){const st=S.set,ios=/iphone|ipad|ipod/i.test(navigator.userA
   <div class="card"><h2>Home screen</h2>${standalone?'<p class="td">Installed. You are running the home-screen app.</p>':ios?'<p class="td">In Safari, tap the Share button, then “Add to Home Screen”.</p>':installEv?'<button class="btn pri" id="inst" type="button">Install app</button>':'<p class="td">In Chrome, open the ⋮ menu and choose “Add to Home screen” or “Install app”.</p>'}
   <p class="lab">Exercise photos: free-exercise-db (public domain).</p></div>`}
 $('#v-settings').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
-  if(b.id==='ssave'){S.set.repo=$('#repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');S.set.token=$('#tok').value.trim();if(S.sent>=S.rev)S.rev++;store();await outbox();sync(true)}
+  if(b.id==='ssave'){S.set.repo=$('#repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');if(/\/gym$/i.test(S.set.repo)){S.set.repo='Colibri-source/gym-log';$('#repo').value=S.set.repo;toast('Fixed: your log goes to the private gym-log repo, not GYM')}S.set.token=$('#tok').value.trim();if(S.sent>=S.rev)S.rev++;store();await outbox();sync(true)}
   if(b.id==='share'){const txt=Object.keys(S.days).sort().slice(-7).map(dayText).join('\n\n');try{if(navigator.share)await navigator.share({title:'Gym log',text:txt});else{await navigator.clipboard.writeText(txt);toast('Copied the last 7 days')}}catch(e){}}
   if(b.id==='inst'&&installEv){installEv.prompt();installEv=null}});
 
